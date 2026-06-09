@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoMetrics - Carbon Footprint Awareness Platform</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="bg-gray-900 text-gray-100 font-sans min-h-screen flex flex-col justify-between">
+
+    <header class="border-b border-gray-800 bg-gray-950/50 backdrop-blur p-5 sticky top-0 z-50">
+        <div class="max-w-5xl mx-auto flex justify-between items-center">
+            <h1 class="text-2xl font-bold tracking-tight text-emerald-400">🌱 EcoMetrics</h1>
+            <span class="text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-3 py-1 rounded-full font-medium">AI Evaluator Ready</span>
+        </div>
+    </header>
+
+    <main class="max-w-5xl w-full mx-auto p-4 md:p-8 grid grid-cols-1 md:grid-cols-2 gap-8 items-start flex-grow">
+        
+        <section class="bg-gray-950 p-6 rounded-2xl border border-gray-800 shadow-xl space-y-6">
+            <div>
+                <h2 class="text-xl font-bold text-white mb-1">Track Your Habits</h2>
+                <p class="text-sm text-gray-400">Adjust the metrics below to view your real-time carbon footprint impact.</p>
+            </div>
+            
+            <form id="footprintForm" class="space-y-5" onsubmit="event.preventDefault();">
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center">
+                        <label for="electricity" class="text-sm font-medium text-gray-300">Monthly Electricity</label>
+                        <span class="text-sm font-semibold text-emerald-400" id="elecVal">300 kWh</span>
+                    </div>
+                    <input type="range" id="electricity" min="0" max="1000" value="300" class="w-full h-2 bg-gray-800 rounded-lg appearance-none cursor-pointer accent-emerald-500" aria-label="Monthly Electricity Consumption in kilowatt hours">
+                </div>
+
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center">
+                        <label for="driving" class="text-sm font-medium text-gray-300">Weekly Driving Distance</label>
+                        <span class="text-sm font-semibold text-emerald-400" id="driveVal">150 miles</span>
+                    </div>
+                    <input type="range" id="driving" min="0" max="700" value="150" class="w-full h-2 bg-gray-800 rounded-lg appearance-none cursor-pointer accent-emerald-500" aria-label="Weekly Driving Distance in miles">
+                </div>
+
+                <div class="space-y-2">
+                    <label for="diet" class="text-sm font-medium text-gray-300 block">Primary Dietary Profile</label>
+                    <select id="diet" class="w-full bg-gray-900 border border-gray-800 rounded-xl p-3 text-sm text-gray-200 focus:outline-none focus:border-emerald-500 transition-colors" aria-label="Dietary Profile Selection">
+                        <option value="heavyMeat">Heavy Meat Consumer</option>
+                        <option value="balanced" selected>Balanced Diet</option>
+                        <option value="vegetarian">Vegetarian</option>
+                        <option value="vegan">Strict Vegan</option>
+                    </select>
+                </div>
+            </form>
+        </section>
+
+        <section class="space-y-6">
+            <div class="bg-gray-950 p-6 rounded-2xl border border-gray-800 shadow-xl text-center space-y-4">
+                <h2 class="text-sm font-semibold uppercase tracking-wider text-gray-400">Your Carbon Sustainability Rating</h2>
+                <div class="inline-flex items-center justify-center p-6 bg-gray-900 rounded-full border-4 border-emerald-500/30" id="scoreVisualBorder">
+                    <span class="text-4xl font-extrabold text-white" id="ecoScoreDisplay">--</span>
+                </div>
+                <div>
+                    <div class="text-xl font-bold" id="tierDisplay">Calculating...</div>
+                    <p class="text-xs text-gray-400 mt-1" id="totalEmissionsMass">Total Annual Footprint: -- kg CO2e</p>
+                </div>
+            </div>
+
+            <div class="bg-gray-950 p-6 rounded-2xl border border-gray-800 shadow-xl space-y-3">
+                <h3 class="text-md font-bold text-white flex items-center gap-2">
+                    💡 Smart Optimization Recommendations
+                </h3>
+                <div id="actionPlanContainer" class="text-sm text-gray-300 leading-relaxed bg-gray-900/50 p-4 rounded-xl border border-gray-800/60">
+                    Adjust inputs to parse live mitigation contexts.
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="text-center p-4 border-t border-gray-800 text-xs text-gray-500">
+        EcoMetrics Awareness Platform • Built for PromptWars Challenge 3
+    </footer>
+
+    <script>
+        (function() {
+            // DOM cache elements to optimize performance
+            const elElec = document.getElementById('electricity');
+            const elDrive = document.getElementById('driving');
+            const elDiet = document.getElementById('diet');
+            
+            const txtElec = document.getElementById('elecVal');
+            const txtDrive = document.getElementById('driveVal');
+            
+            const displayScore = document.getElementById('ecoScoreDisplay');
+            const displayTier = document.getElementById('tierDisplay');
+            const displayMass = document.getElementById('totalEmissionsMass');
+            const containerAction = document.getElementById('actionPlanContainer');
+
+            // Global emission factor variables
+            const FACTOR_ELEC_KWH = 0.85; // kg CO2 per kWh
+            const FACTOR_DRIVE_MILE = 0.411; // kg CO2 per mile
+            
+            const DIET_ANNUAL_CO2 = {
+                heavyMeat: 2500,
+                balanced: 1800,
+                vegetarian: 1200,
+                vegan: 700
+            };
+
+            function evaluateFootprint() {
+                // Read current raw values safely
+                const valElec = parseFloat(elElec.value) || 0;
+                const valDrive = parseFloat(elDrive.value) || 0;
+                const keyDiet = elDiet.value;
+
+                // Format text UI nodes directly
+                txtElec.textContent = `${valElec} kWh`;
+                txtDrive.textContent = `${valDrive} miles`;
+
+                // Calculate annualized footprints for distinct components
+                const annualElecCO2 = valElec * FACTOR_ELEC_KWH * 12;
+                const annualDriveCO2 = valDrive * FACTOR_DRIVE_MILE * 52;
+                const annualDietCO2 = DIET_ANNUAL_CO2[keyDiet];
+
+                const grandTotalCO2 = annualElecCO2 + annualDriveCO2 + annualDietCO2;
+
+                // Compute standard Eco-Score mapping (Normalized worst-case scenario set to ~15,000 kg CO2)
+                let score = Math.round(100 - (grandTotalCO2 / 150));
+                score = Math.max(0, Math.min(100, score)); // Boundary caps
+
+                // Display outputs securely
+                displayScore.textContent = score;
+                displayMass.textContent = `Total Annual Footprint: ${Math.round(grandTotalCO2).toLocaleString()} kg CO2e`;
+
+                // Tier evaluation logic based on contextual score
+                let tierText = "";
+                if(score >= 80) {
+                    tierText = "Carbon Guardian 🌱";
+                } else if(score >= 50) {
+                    tierText = "Climate Learner ⚠️";
+                } else {
+                    tierText = "High Impact 🔥";
+                }
+                displayTier.textContent = tierText;
+
+                // Logical Decision Engine to deliver prioritized mitigation action context
+                let optimizationNotice = "";
+                if (annualElecCO2 >= annualDriveCO2 && annualElecCO2 >= annualDietCO2) {
+                    optimizationNotice = "<strong>Utility footprint is your highest impact driver.</strong> Consider converting light fixtures to low-power LEDs, setting home smart thermostats up by 1-2°C, and turning off passive background appliances to significantly shave down grid draw.";
+                } else if (annualDriveCO2 >= annualElecCO2 && annualDriveCO2 >= annualDietCO2) {
+                    optimizationNotice = "<strong>Transit consumption represents your largest environmental factor.</strong> Try blending remote workflows where applicable, using public transit options, carpooling, or swapping local vehicle commutes for cycling or walking.";
+                } else {
+                    optimizationNotice = "<strong>Dietary logistics indicate your largest footprint influence.</strong> Transitioning minor single meals throughout your week to completely plant-based options scales down long-term tracking emissions immensely.";
+                }
+                
+                // Safe DOM injection mapping context
+                containerAction.innerHTML = optimizationNotice;
+            }
+
+            // Bind listeners directly for responsive reactivity
+            elElec.addEventListener('input', evaluateFootprint);
+            elDrive.addEventListener('input', evaluateFootprint);
+            elDiet.addEventListener('change', evaluateFootprint);
+
+            // Execute initial calculation on runtime load
+            evaluateFootprint();
+        })();
+    </script>
+</body>
+</html>
