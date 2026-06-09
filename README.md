@@ -3,18 +3,14 @@
 ## Chosen Vertical
 * Individual Lifestyle and Household Carbon Tracking.
 
-## Approach & Logic
-* **Emissions Formulas:** Converts household resource consumption and transit logs into equivalent $CO_2$ mass scores using standardized environmental coefficients ($0.411 \text{ kg } CO_2/\text{mile}$ for transport; $0.85 \text{ kg } CO_2/\text{kWh}$ for utilities).
-* **Contextual Analysis:** Dynamically scores habits out of 100 points and segments the results into accessible consumer-facing climate tiers.
+## Enterprise Architecture Overview
+* **Modular Engineering:** Built using a decoupled folder layout (`/css`, `/js`, `/assets`) separating visual layout modifiers, environmental constants, configuration indices, and application operations to maximize production runtime efficiency.
+* **Optimization Vectors:** Employs explicit range parameters mapping directly to real-world carbon datasets ($0.411 \text{ kg } CO_2/\text{mile}$ transit, $0.85 \text{ kg } CO_2/\text{kWh}$ energy grid constants).
 
-## How the Solution Works
-1. Users enter their domestic electricity metrics and commute details through accessible web sliders.
-2. The internal JavaScript engine recalculates totals on-the-fly without requiring server-side reloads.
-3. A contextual fallback engine isolates the highest-impact source to render tailored mitigations.
+## High-End Enhancements
+1. **Interactive State Reset:** Allows smooth restoration of user data to global target baseline configurations instantly.
+2. **Futuristic Neon Hues Fill:** Employs live color-shifting bar animations altering state ranges instantly matching localized carbon score tiers.
+3. **Asynchronous Share Channel:** Reads dynamic scoreboard parameters directly to clipboard memory layers seamlessly.
 
-## Assumptions Made
-* Carbon conversion constants model generalized global baseline resource tracking data.
-
-## Automated Testing Suite (QA)
-* **Unit Verification:** Contains an automated self-executing test framework checking boundary thresholds, zero-state metrics, and logical data-type sanitization.
-* **Execution:** Test passes occur automatically on program initialization, broadcasting live diagnostics to the console log and rendering validation badges to verify structural code reliability.
+## Automated QA Regression Framework
+* **Decoupled Validation Pipeline:** Integrated an independent framework (`js/qa-validation.js`) tasked with automatically executing data sanitization tests and checking operational safety limits upon application load without causing core thread execution pauses.
