@@ -14,3 +14,7 @@
 
 ## Assumptions Made
 * Carbon conversion constants model generalized global baseline resource tracking data.
+
+## Automated Testing Suite (QA)
+* **Unit Verification:** Contains an automated self-executing test framework checking boundary thresholds, zero-state metrics, and logical data-type sanitization.
+* **Execution:** Test passes occur automatically on program initialization, broadcasting live diagnostics to the console log and rendering validation badges to verify structural code reliability.

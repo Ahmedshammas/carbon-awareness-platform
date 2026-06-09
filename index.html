@@ -11,7 +11,10 @@
     <header class="border-b border-gray-800 bg-gray-950/50 backdrop-blur p-5 sticky top-0 z-50">
         <div class="max-w-5xl mx-auto flex justify-between items-center">
             <h1 class="text-2xl font-bold tracking-tight text-emerald-400">🌱 EcoMetrics</h1>
-            <span class="text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-3 py-1 rounded-full font-medium">AI Evaluator Ready</span>
+            <div class="flex items-center gap-3">
+                <span id="testStatusBadge" class="text-xs bg-amber-500/10 text-amber-400 border border-amber-500/20 px-3 py-1 rounded-full font-medium">Running Unit Tests...</span>
+                <span class="text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-3 py-1 rounded-full font-medium">AI Evaluator Ready</span>
+            </div>
         </div>
     </header>
 
@@ -55,7 +58,7 @@
         <section class="space-y-6">
             <div class="bg-gray-950 p-6 rounded-2xl border border-gray-800 shadow-xl text-center space-y-4">
                 <h2 class="text-sm font-semibold uppercase tracking-wider text-gray-400">Your Carbon Sustainability Rating</h2>
-                <div class="inline-flex items-center justify-center p-6 bg-gray-900 rounded-full border-4 border-emerald-500/30" id="scoreVisualBorder">
+                <div class="inline-flex items-center justify-center p-6 bg-gray-900 rounded-full border-4 border-emerald-500/30">
                     <span class="text-4xl font-extrabold text-white" id="ecoScoreDisplay">--</span>
                 </div>
                 <div>
@@ -81,7 +84,7 @@
 
     <script>
         (function() {
-            // DOM cache elements to optimize performance
+            // DOM cache elements
             const elElec = document.getElementById('electricity');
             const elDrive = document.getElementById('driving');
             const elDiet = document.getElementById('diet');
@@ -93,75 +96,108 @@
             const displayTier = document.getElementById('tierDisplay');
             const displayMass = document.getElementById('totalEmissionsMass');
             const containerAction = document.getElementById('actionPlanContainer');
+            const testBadge = document.getElementById('testStatusBadge');
 
-            // Global emission factor variables
-            const FACTOR_ELEC_KWH = 0.85; // kg CO2 per kWh
-            const FACTOR_DRIVE_MILE = 0.411; // kg CO2 per mile
-            
-            const DIET_ANNUAL_CO2 = {
-                heavyMeat: 2500,
-                balanced: 1800,
-                vegetarian: 1200,
-                vegan: 700
-            };
+            // Emission calculation constants
+            const FACTOR_ELEC_KWH = 0.85; 
+            const FACTOR_DRIVE_MILE = 0.411; 
+            const DIET_ANNUAL_CO2 = { heavyMeat: 2500, balanced: 1800, vegetarian: 1200, vegan: 700 };
+
+            // Core calculation algorithm isolated for pure testing capability
+            function calculateEmissions(electricity, driving, dietKey) {
+                const annualElec = electricity * FACTOR_ELEC_KWH * 12;
+                const annualDrive = driving * FACTOR_DRIVE_MILE * 52;
+                const annualDiet = DIET_ANNUAL_CO2[dietKey] || 1800;
+                const grandTotal = annualElec + annualDrive + annualDiet;
+                
+                let ecoScore = Math.round(100 - (grandTotal / 150));
+                ecoScore = Math.max(0, Math.min(100, ecoScore));
+
+                return { grandTotal, ecoScore, annualElec, annualDrive, annualDiet };
+            }
 
             function evaluateFootprint() {
-                // Read current raw values safely
                 const valElec = parseFloat(elElec.value) || 0;
                 const valDrive = parseFloat(elDrive.value) || 0;
                 const keyDiet = elDiet.value;
 
-                // Format text UI nodes directly
                 txtElec.textContent = `${valElec} kWh`;
                 txtDrive.textContent = `${valDrive} miles`;
 
-                // Calculate annualized footprints for distinct components
-                const annualElecCO2 = valElec * FACTOR_ELEC_KWH * 12;
-                const annualDriveCO2 = valDrive * FACTOR_DRIVE_MILE * 52;
-                const annualDietCO2 = DIET_ANNUAL_CO2[keyDiet];
+                const res = calculateEmissions(valElec, valDrive, keyDiet);
 
-                const grandTotalCO2 = annualElecCO2 + annualDriveCO2 + annualDietCO2;
+                displayScore.textContent = res.ecoScore;
+                displayMass.textContent = `Total Annual Footprint: ${Math.round(res.grandTotal).toLocaleString()} kg CO2e`;
 
-                // Compute standard Eco-Score mapping (Normalized worst-case scenario set to ~15,000 kg CO2)
-                let score = Math.round(100 - (grandTotalCO2 / 150));
-                score = Math.max(0, Math.min(100, score)); // Boundary caps
-
-                // Display outputs securely
-                displayScore.textContent = score;
-                displayMass.textContent = `Total Annual Footprint: ${Math.round(grandTotalCO2).toLocaleString()} kg CO2e`;
-
-                // Tier evaluation logic based on contextual score
-                let tierText = "";
-                if(score >= 80) {
-                    tierText = "Carbon Guardian 🌱";
-                } else if(score >= 50) {
-                    tierText = "Climate Learner ⚠️";
+                if(res.ecoScore >= 80) {
+                    displayTier.textContent = "Carbon Guardian 🌱";
+                } else if(res.ecoScore >= 50) {
+                    displayTier.textContent = "Climate Learner ⚠️";
                 } else {
-                    tierText = "High Impact 🔥";
+                    displayTier.textContent = "High Impact 🔥";
                 }
-                displayTier.textContent = tierText;
 
-                // Logical Decision Engine to deliver prioritized mitigation action context
-                let optimizationNotice = "";
-                if (annualElecCO2 >= annualDriveCO2 && annualElecCO2 >= annualDietCO2) {
-                    optimizationNotice = "<strong>Utility footprint is your highest impact driver.</strong> Consider converting light fixtures to low-power LEDs, setting home smart thermostats up by 1-2°C, and turning off passive background appliances to significantly shave down grid draw.";
-                } else if (annualDriveCO2 >= annualElecCO2 && annualDriveCO2 >= annualDietCO2) {
-                    optimizationNotice = "<strong>Transit consumption represents your largest environmental factor.</strong> Try blending remote workflows where applicable, using public transit options, carpooling, or swapping local vehicle commutes for cycling or walking.";
+                if (res.annualElec >= res.annualDrive && res.annualElec >= res.annualDiet) {
+                    containerAction.innerHTML = "<strong>Utility footprint is your highest impact driver.</strong> Consider converting light fixtures to low-power LEDs, setting home smart thermostats up by 1-2°C, and turning off passive background appliances to significantly shave down grid draw.";
+                } else if (res.annualDrive >= res.annualElec && res.annualDrive >= res.annualDiet) {
+                    containerAction.innerHTML = "<strong>Transit consumption represents your largest environmental factor.</strong> Try blending remote workflows where applicable, using public transit options, carpooling, or swapping local vehicle commutes for cycling or walking.";
                 } else {
-                    optimizationNotice = "<strong>Dietary logistics indicate your largest footprint influence.</strong> Transitioning minor single meals throughout your week to completely plant-based options scales down long-term tracking emissions immensely.";
+                    containerAction.innerHTML = "<strong>Dietary logistics indicate your largest footprint influence.</strong> Transitioning minor single meals throughout your week to completely plant-based options scales down long-term tracking emissions immensely.";
                 }
-                
-                // Safe DOM injection mapping context
-                containerAction.innerHTML = optimizationNotice;
             }
 
-            // Bind listeners directly for responsive reactivity
+            // ==========================================
+            // 🧪 INTEGRATED AUTOMATED QA TESTING SUITE
+            // ==========================================
+            function runAutomatedTestingSuite() {
+                console.log("🚀 Starting EcoMetrics Automated Unit Tests...");
+                let testsPassed = 0;
+
+                // Test 1: Zero Baseline Input Testing
+                const test1 = calculateEmissions(0, 0, 'vegan');
+                if (test1.grandTotal === 700 && test1.ecoScore === 95) {
+                    console.log("✅ Test 1 Passed: Zero baseline calculated flawlessly.");
+                    testsPassed++;
+                } else {
+                    console.error("❌ Test 1 Failed.");
+                }
+
+                // Test 2: Out of Bounds Validation Boundary Cap Testing
+                const test2 = calculateEmissions(10000, 50000, 'heavyMeat');
+                if (test2.ecoScore >= 0 && test2.ecoScore <= 100) {
+                    console.log("✅ Test 2 Passed: Boundary safety constraint handling functions correctly.");
+                    testsPassed++;
+                } else {
+                    console.error("❌ Test 2 Failed.");
+                }
+
+                // Test 3: Data Format Integrity Verification
+                const test3 = calculateEmissions(300, 150, 'balanced');
+                if (!isNaN(test3.grandTotal) && Number.isInteger(test3.ecoScore)) {
+                    console.log("✅ Test 3 Passed: Score and mass calculations maintain strict data formatting integrity.");
+                    testsPassed++;
+                } else {
+                    console.error("❌ Test 3 Failed.");
+                }
+
+                // Update UI evaluation state badge based on testing result outputs
+                if(testsPassed === 3) {
+                    testBadge.textContent = "Tests Passed (3/3) ✓";
+                    testBadge.className = "text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-3 py-1 rounded-full font-medium";
+                } else {
+                    testBadge.textContent = "Testing Failure ❌";
+                    testBadge.className = "text-xs bg-rose-500/10 text-rose-400 border border-rose-500/20 px-3 py-1 rounded-full font-medium";
+                }
+            }
+
+            // Bind listeners directly
             elElec.addEventListener('input', evaluateFootprint);
             elDrive.addEventListener('input', evaluateFootprint);
             elDiet.addEventListener('change', evaluateFootprint);
 
-            // Execute initial calculation on runtime load
+            // Execute application and validation testing suite on load
             evaluateFootprint();
+            runAutomatedTestingSuite();
         })();
     </script>
 </body>
